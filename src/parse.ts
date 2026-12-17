@@ -1,5 +1,5 @@
 // src/parse.ts -- all TWDB HTML selectors live here (one place to fix on upstream drift).
-import type { Brand, Model, MachineRef, PhotoRef, WebLink, RemoteMachine } from './types.js';
+import type { Brand, Collection, Model, MachineDetails, MachineRef, PhotoRef, WebLink, RemoteMachine } from './types.js';
 
 // Structural shape of a @mojojs/dom node — what res.html() returns, and what tests build.
 interface DomNode {
@@ -139,4 +139,23 @@ export function parseHunterCsv(csv: string): RemoteMachine[] {
     });
   }
   return out;
+}
+
+// The gallery edit form (typewriter_editor.php?id=N, the Description tab): the values TWDB holds
+// now. Selects report their selected option; the model is the `model` text field, which the
+// server reads (the `models` select is only a picker). Null when the page has no edit form,
+// e.g. TWDB served a login page.
+export function parseMachineForm(dom: DomLike): MachineDetails | null {
+  const form = dom.find('form[action="typewriter_edit.php"]')[0];
+  if (!form) return null;
+  const value = (sel: string) => (form.at(sel)?.attr.value ?? '').trim();
+  const brand = form.at('select[name="cat_id"] option[selected]');
+  return {
+    collection: value('select[name="collection"] option[selected]') as Collection,
+    brand: { id: (brand?.attr.value ?? '').trim(), name: (brand?.text() ?? '').trim() },
+    model: value('input[name="model"]'),
+    year: value('input[name="gallery_name"]'),
+    serialNo: value('input[name="serial_no"]'),
+    description: form.at('textarea[name="gallery_desc"]')?.text() ?? '',
+  };
 }

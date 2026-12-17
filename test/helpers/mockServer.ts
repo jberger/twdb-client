@@ -199,6 +199,13 @@ export async function startMockServer(): Promise<MockServer> {
       return;
     }
 
+    // Description editor page (auth required): the gallery's current values.
+    if (req.method === 'GET' && url.pathname === '/typewriter_editor.php') {
+      if (!authed) { res.writeHead(200, { 'content-type': 'text/html' }); res.end(LOGIN_FORM); return; }
+      res.writeHead(200, { 'content-type': 'text/html' }); res.end(`<html><body>${fixture('edit-form-28356.html')}</body></html>`);
+      return;
+    }
+
     // Links editor page (auth required).
     if (req.method === 'GET' && url.pathname === '/typewriter_editor_links.php') {
       if (!authed) { res.writeHead(200, { 'content-type': 'text/html' }); res.end(LOGIN_FORM); return; }

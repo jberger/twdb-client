@@ -16,6 +16,7 @@ export { levenshtein, similarity, fuzzyBestMatch, inferMake, inferModel } from '
 export type { FuzzyMatch } from './fuzzy.js';
 export type {
   AddPhotoOptions,
+  MachineDetails,
   MachineInput,
   MachineRef,
   Brand,
