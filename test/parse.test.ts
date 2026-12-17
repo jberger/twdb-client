@@ -2,7 +2,7 @@
 import { describe, it, expect } from 'vitest';
 import { readFileSync } from 'node:fs';
 import DOM from '@mojojs/dom';
-import { parseBrandOptions, parseModelOptions, parseCreateModelNames, parseCreateResult, parseCanonicalUrl, parsePhotoList, parsePhotoIds, parseLinks, parseHunterCsv } from '../src/parse.js';
+import { parseBrandOptions, parseModelOptions, parseCreateModelNames, parseCreateResult, parseCanonicalUrl, parsePhotoList, parsePhotoIds, parseLinks, parseHunterCsv, parseMachineForm } from '../src/parse.js';
 
 const tree = (file: string) => new DOM(readFileSync(`fixtures/${file}`, 'utf8'));
 
@@ -107,5 +107,25 @@ describe('parseHunterCsv', () => {
       photoCount: 7,
       url: 'https://typewriterdatabase.com/1928-remington-portable-2.25059.typewriter',
     });
+  });
+
+});
+
+describe('parseMachineForm', () => {
+  it('reads a gallery\'s current values from its edit form', () => {
+    const m = parseMachineForm(tree('edit-form-28356.html'));
+    expect(m).toMatchObject({
+      collection: 'My Collection',
+      brand: { id: '688', name: 'Silver Reed' },
+      model: 'Electric 8700',
+      year: '1978',
+      serialNo: '92553880',
+    });
+    expect(m?.description).toMatch(/^Purchased at a Goodwill for \$10!/);
+    expect(m?.description).toMatch(/worked great apart from that\.$/);
+  });
+
+  it('returns null when there is no edit form (e.g. a login page)', () => {
+    expect(parseMachineForm(new DOM('<html><form action="login.php"></form></html>'))).toBeNull();
   });
 });

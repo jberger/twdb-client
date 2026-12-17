@@ -30,6 +30,16 @@ export interface MachineInput {
   watermark?: boolean; // default true
 }
 
+/** A gallery's current values, as its edit form shows them. */
+export interface MachineDetails {
+  collection: Collection;
+  brand: Brand;
+  model: string;
+  year: string; // TWDB gallery_name
+  serialNo: string;
+  description: string;
+}
+
 export interface MachineRef {
   id: string;
   url: string;

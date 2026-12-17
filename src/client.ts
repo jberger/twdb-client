@@ -1,11 +1,11 @@
 // src/client.ts
 import UserAgent, { type NodeResponse } from '@mojojs/user-agent';
 import { CookieJar, type SerializedCookieJar } from 'tough-cookie';
-import { AuthError, HttpError, TwdbValidationError } from './errors.js';
-import { parseBrandOptions, parseModelOptions, parseCreateModelNames, parseCreateResult, parseCanonicalUrl, parsePhotoList, parsePhotoIds, parseLinks, parseHunterCsv } from './parse.js';
+import { AuthError, HttpError, ParseError, TwdbValidationError } from './errors.js';
+import { parseBrandOptions, parseModelOptions, parseCreateModelNames, parseCreateResult, parseCanonicalUrl, parsePhotoList, parsePhotoIds, parseLinks, parseHunterCsv, parseMachineForm } from './parse.js';
 import { isValidTwdbYear } from './validate.js';
 import { resizeForGallery, resizeForTypeSample } from './resize.js';
-import type { Brand, Model, MachineInput, MachineRef, ResizedImage, PhotoRef, AddPhotoOptions, UpdatePhotoOptions, ImageSource, WebLink, RemoteMachine } from './types.js';
+import type { Brand, Model, MachineDetails, MachineInput, MachineRef, ResizedImage, PhotoRef, AddPhotoOptions, UpdatePhotoOptions, ImageSource, WebLink, RemoteMachine } from './types.js';
 
 type MojoDOM = Awaited<ReturnType<NodeResponse['html']>>;
 
@@ -232,6 +232,13 @@ export class TwdbClient {
       }
     }
     return ref;
+  }
+
+  /** A gallery's current values (brand, model, year, serial, collection, description). */
+  async getMachine(galleryId: string): Promise<MachineDetails> {
+    const details = parseMachineForm(await this.fetchHtml(`/typewriter_editor.php?id=${galleryId}`));
+    if (!details) throw new ParseError(`No edit form for gallery ${galleryId} (not logged in, or not your gallery?)`);
+    return details;
   }
 
   /** List a gallery's external links. */
