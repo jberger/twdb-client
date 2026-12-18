@@ -67,7 +67,7 @@ const twdb2 = TwdbClient.fromSession(session); // also defaults to https://typew
 - `new TwdbClient(opts?)` — all options optional; defaults to `https://typewriterdatabase.com`. Pass `baseUrl` only to point at a test server (must be `https` or `localhost`/`127.0.0.1`).
   Options: `{ baseUrl?, userAgent?, minRequestIntervalMs?, retryBackoffMs?, keepAlive? }`
 - `login(username, password)`, `exportSession()`, `TwdbClient.fromSession(session, opts?)`
-- `createMachine(input)`, `updateMachine(id, input)`, `getMachine(galleryId)` (the gallery's current brand, model, year, serial, collection and description)
+- `createMachine(input)`, `updateMachine(id, input)`, `getMachine(galleryId)` (the gallery's current brand, model, year, serial, collection and description, plus the cover and type-sample image URLs, or null when a slot is empty). A new upload to a slot replaces its image under a new URL.
 - `addPhoto(galleryId, image, opts?)`, `updatePhoto(galleryId, photoId, opts?)`,
   `deletePhoto(galleryId, photoId)`, `listMachinePhotos(galleryId)`
 - `listLinks(galleryId)`, `setLinks(galleryId, [{ name, url }])`

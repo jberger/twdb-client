@@ -6,6 +6,7 @@ interface DomNode {
   attr: Record<string, string>;
   text(): string;
   at(selector: string): DomNode | null;
+  find(selector: string): DomNode[];
 }
 export interface DomLike {
   find(selector: string): DomNode[];
@@ -143,13 +144,17 @@ export function parseHunterCsv(csv: string): RemoteMachine[] {
 
 // The gallery edit form (typewriter_editor.php?id=N, the Description tab): the values TWDB holds
 // now. Selects report their selected option; the model is the `model` text field, which the
-// server reads (the `models` select is only a picker). Null when the page has no edit form,
+// server reads (the `models` select is only a picker). The cover and type sample show as an
+// <img> beside their file inputs (null when none is set). Null when the page has no edit form,
 // e.g. TWDB served a login page.
 export function parseMachineForm(dom: DomLike): MachineDetails | null {
   const form = dom.find('form[action="typewriter_edit.php"]')[0];
   if (!form) return null;
   const value = (sel: string) => (form.at(sel)?.attr.value ?? '').trim();
   const brand = form.at('select[name="cat_id"] option[selected]');
+  // @mojojs/dom has no :has(), so find the .padder that holds the input, then its <img>.
+  const image = (input: string) =>
+    form.find('.padder').find((p) => p.at(`input[name="${input}"]`))?.at('img')?.attr.src?.trim() || null;
   return {
     collection: value('select[name="collection"] option[selected]') as Collection,
     brand: { id: (brand?.attr.value ?? '').trim(), name: (brand?.text() ?? '').trim() },
@@ -157,5 +162,7 @@ export function parseMachineForm(dom: DomLike): MachineDetails | null {
     year: value('input[name="gallery_name"]'),
     serialNo: value('input[name="serial_no"]'),
     description: form.at('textarea[name="gallery_desc"]')?.text() ?? '',
+    coverUrl: image('photo'),
+    typeSampleUrl: image('typesample'),
   };
 }
