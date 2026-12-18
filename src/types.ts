@@ -38,6 +38,8 @@ export interface MachineDetails {
   year: string; // TWDB gallery_name
   serialNo: string;
   description: string;
+  coverUrl: string | null; // the cover slot's current image (changes name on each upload)
+  typeSampleUrl: string | null; // the type-sample slot's current image
 }
 
 export interface MachineRef {

@@ -125,6 +125,22 @@ describe('parseMachineForm', () => {
     expect(m?.description).toMatch(/worked great apart from that\.$/);
   });
 
+  it('reads the current cover and type-sample image URLs', () => {
+    const m = parseMachineForm(tree('edit-form-28356.html'));
+    expect(m?.coverUrl).toBe('https://typewriterdatabase.com/img/g_silver-ree_28356_1782525027.jpg');
+    expect(m?.typeSampleUrl).toBe('https://typewriterdatabase.com/img/tsilver-ree_28356_1782525027.jpg');
+  });
+
+  it('reports null image URLs when the form shows no image', () => {
+    const html = `<form action="typewriter_edit.php">
+      <div class="padder"><span><input type="file" id="photo" name="photo"></span></div>
+      <div class="padder"><span><input type="file" id="typesample" name="typesample"></span></div>
+    </form>`;
+    const m = parseMachineForm(new DOM(html));
+    expect(m?.coverUrl).toBeNull();
+    expect(m?.typeSampleUrl).toBeNull();
+  });
+
   it('returns null when there is no edit form (e.g. a login page)', () => {
     expect(parseMachineForm(new DOM('<html><form action="login.php"></form></html>'))).toBeNull();
   });
