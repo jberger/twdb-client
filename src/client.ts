@@ -2,7 +2,7 @@
 import UserAgent, { type NodeResponse } from '@mojojs/user-agent';
 import { CookieJar, type SerializedCookieJar } from 'tough-cookie';
 import { AuthError, HttpError, ParseError, TwdbValidationError } from './errors.js';
-import { parseBrandOptions, parseModelOptions, parseCreateModelNames, parseCreateResult, parseCanonicalUrl, parsePhotoList, parsePhotoIds, parseLinks, parseHunterCsv, parseMachineForm } from './parse.js';
+import { parseBrandOptions, parseModelOptions, parseCreateModelNames, parseCreateResult, parseCanonicalUrl, parsePhotoList, parsePhotoIds, parseLinks, parseHunterCsv, parseMachineForm, parseHunterId } from './parse.js';
 import { isValidTwdbYear } from './validate.js';
 import { resizeForGallery, resizeForTypeSample } from './resize.js';
 import type { Brand, Model, MachineDetails, MachineInput, MachineRef, ResizedImage, PhotoRef, AddPhotoOptions, UpdatePhotoOptions, ImageSource, WebLink, RemoteMachine } from './types.js';
@@ -39,6 +39,7 @@ export class TwdbClient {
   #lastRequestAt = 0;
   #queue: Promise<unknown> = Promise.resolve();
   #brands?: Brand[];
+  #hunterId: string | null = null;
 
   constructor(opts: TwdbClientOptions = {}) {
     const baseUrl = opts.baseUrl ?? DEFAULT_BASE_URL;
@@ -149,8 +150,28 @@ export class TwdbClient {
 
   /** All TWDB brands (scraped from the create form's cat_id <select>), cached per client. */
   async listBrands(): Promise<Brand[]> {
-    if (!this.#brands) this.#brands = parseBrandOptions(await this.fetchHtml('/typewriter_edit.php?id=0'));
-    return this.#brands;
+    if (!this.#brands) await this.#loadCreateForm();
+    return this.#brands ?? [];
+  }
+
+  /** The create form gives the brand list and, when logged in, the user's hunter id. */
+  async #loadCreateForm(): Promise<void> {
+    const dom = await this.fetchHtml('/typewriter_edit.php?id=0');
+    this.#brands = parseBrandOptions(dom);
+    this.#hunterId = parseHunterId(dom);
+  }
+
+  /** The logged-in user's hunter id. Throws AuthError when not logged in. */
+  async myHunterId(): Promise<string> {
+    if (!this.#hunterId) await this.#loadCreateForm(); // also after a logged-out brand load
+    if (!this.#hunterId) throw new AuthError('Not logged in to TWDB');
+    return this.#hunterId;
+  }
+
+  /** Whether a gallery is one of the logged-in user's own, by their public machine list. */
+  async isMyMachine(galleryId: string): Promise<boolean> {
+    const machines = await this.listMyMachines(await this.myHunterId());
+    return machines.some((m) => m.id === galleryId);
   }
 
   /** Resolve a brand name to its TWDB record (case-insensitive), or null. */

@@ -72,11 +72,13 @@ const twdb2 = TwdbClient.fromSession(session); // also defaults to https://typew
   `deletePhoto(galleryId, photoId)`, `listMachinePhotos(galleryId)`
 - `listLinks(galleryId)`, `setLinks(galleryId, [{ name, url }])`
 - `listMyMachines(hunterId)`, `findMachine(hunterId, { manufacturer, model, serial? })`
+- `myHunterId()` (the logged-in user's hunter id), `isMyMachine(galleryId)` (whether the gallery is in their own list: check before an update, so a wrong saved id never edits someone else's gallery)
 - `listBrands()`, `resolveBrand(name)`, `listModels(brandId)`
 - `isValidTwdbYear(year)` — true for a TWDB-format year: a 4-digit year or a trailing-`x` form (`197x`, `19xx`), within the plausible range (~1800 to the current year). `createMachine`/`updateMachine` enforce this and reject otherwise.
 
 Images (`ImageSource` = path | Buffer | stream) are resized to TWDB's limits before upload.
 Transient `5xx` responses on reads are retried with a bounded backoff; mutations are not retried.
+Once TWDB ends a session it answers every write with its login page, so every write throws `AuthError` ('TWDB session expired') on that page: log in again and retry.
 
 ## Notes
 
