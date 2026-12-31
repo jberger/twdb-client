@@ -96,7 +96,16 @@ export class TwdbClient {
         filename: f.filename,
       };
     }
-    return this.#send(() => this.#ua.post(path, { formData }));
+    return this.#write(() => this.#ua.post(path, { formData }));
+  }
+
+  /** Send a write (a POST, or one of TWDB's delete GETs) and return the reply's DOM. TWDB answers a
+   *  write made without a session with its login page, so that page means the session expired.
+   *  Throwing here stops a caller from reading anything off that page as a result. */
+  async #write(request: () => ReturnType<UserAgent['get']>): Promise<MojoDOM> {
+    const dom = await (await this.#send(request)).html();
+    if (dom.at('input[name="passwd"]')) throw new AuthError('TWDB session expired: log in again');
+    return dom;
   }
 
   /** Access the underlying undici transport's cookie jar. */
@@ -209,8 +218,7 @@ export class TwdbClient {
     if (input.coverImage) files.photo = await resizeForGallery(input.coverImage);
     if (input.typeSampleImage) files.typesample = await resizeForTypeSample(input.typeSampleImage);
 
-    const res = await this.#postMultipart('/typewriter_edit.php', { fields, files });
-    const dom = await res.html();
+    const dom = await this.#postMultipart('/typewriter_edit.php', { fields, files });
     const ref = parseCreateResult(dom);
     if (!ref) {
       // No real gallery id in the response → TWDB rejected the form. Surface its error message
@@ -219,6 +227,9 @@ export class TwdbClient {
       throw new TwdbValidationError(
         msg ? `TWDB rejected the gallery: ${msg}` : 'TWDB did not return a gallery id (the form was likely rejected)',
       );
+    }
+    if (id !== '0' && ref.id !== id) {
+      throw new TwdbValidationError(`TWDB replied about gallery ${ref.id}, not gallery ${id}`);
     }
     // On create, the response only links the bare `see.<id>` form. Upgrade to the canonical public URL
     // (`<slug>.<id>.typewriter`) from the gallery page's <link rel="canonical">. Best-effort: keep the
@@ -247,7 +258,7 @@ export class TwdbClient {
   }
 
   #addLink(galleryId: string, name: string, url: string) {
-    return this.#send(() =>
+    return this.#write(() =>
       this.#ua.post('/create.weblink', {
         form: { sub_app: 'typewriter', sub_id: galleryId, link_name: name, link_url: url, submit: '1' },
       }),
@@ -255,7 +266,7 @@ export class TwdbClient {
   }
 
   #deleteLink(linkId: string) {
-    return this.fetchText(`/delete.weblink?id=${linkId}`);
+    return this.#write(() => this.#ua.get(`/delete.weblink?id=${linkId}`));
   }
 
   /** Reconcile a gallery's links to exactly `links` (matched by URL): add missing, delete extras,
@@ -293,8 +304,7 @@ export class TwdbClient {
       submit: '1',
     };
     const files = { photo: await resizeForGallery(image) };
-    const res = await this.#postMultipart('/typewriter_photo_create.php', { fields, files });
-    const ids = parsePhotoIds(await res.html());
+    const ids = parsePhotoIds(await this.#postMultipart('/typewriter_photo_create.php', { fields, files }));
     if (ids.length === 0) {
       throw new TwdbValidationError('TWDB did not return a photo id (the upload was likely rejected)');
     }
@@ -305,7 +315,7 @@ export class TwdbClient {
 
   /** Delete a photo from a gallery (TWDB's delete is a GET). */
   async deletePhoto(galleryId: string, photoId: string): Promise<void> {
-    await this.fetchText(`/typewriter_photo_delete.php?id=${galleryId}&gp_id=${photoId}`);
+    await this.#write(() => this.#ua.get(`/typewriter_photo_delete.php?id=${galleryId}&gp_id=${photoId}`));
   }
 
   /** Edit a photo's description / flags, optionally replacing its image. See UpdatePhotoOptions. */
@@ -331,7 +341,7 @@ export class TwdbClient {
     // (a plain object would collapse the array to `ids[]=a,b`).
     const form = new URLSearchParams();
     for (const id of orderedPhotoIds) form.append('ids[]', id);
-    await this.#send(() =>
+    await this.#write(() =>
       this.#ua.post(`/typewriter_editor_photos_ordering_ajax.php?gallery_id=${galleryId}`, {
         form: form as unknown as Record<string, string>,
       }),

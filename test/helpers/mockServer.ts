@@ -14,6 +14,11 @@ export interface MockServer {
   photoOrderings: { galleryId: string; ids: string[] }[]; // each ordering POST (gallery + ids in order)
   linkCreates: Record<string, string>[]; // urlencoded fields of each create.weblink POST
   linkDeletes: string[]; // request URLs of each delete.weblink GET
+  /** When true, every write (POST, or a delete GET) gets the real logged-out page, as TWDB does
+   *  once a session expires. */
+  expireSession: boolean;
+  /** When set, a machine create/update reply links this gallery instead of the posted one. */
+  replyGalleryId?: string;
   close: () => Promise<void>;
 }
 
@@ -52,6 +57,7 @@ export async function startMockServer(): Promise<MockServer> {
   const linkCreates: Record<string, string>[] = [];
   const linkDeletes: string[] = [];
   let flakyHits = 0;
+  let mock: MockServer | undefined;
 
   const server = http.createServer((req, res) => {
     userAgents.push(req.headers['user-agent'] ?? '');
@@ -73,6 +79,15 @@ export async function startMockServer(): Promise<MockServer> {
           res.end(LOGIN_FORM); // failure: login form is re-rendered
         }
       });
+      return;
+    }
+
+    const isWrite =
+      req.method === 'POST' || url.pathname === '/typewriter_photo_delete.php' || url.pathname === '/delete.weblink';
+    if (mock?.expireSession && isWrite) {
+      req.resume();
+      res.writeHead(200, { 'content-type': 'text/html' });
+      res.end(fixture('raw/loggedout-page.html'));
       return;
     }
 
@@ -126,7 +141,7 @@ export async function startMockServer(): Promise<MockServer> {
           );
           return;
         }
-        const gid = id && id !== '0' ? id : '25059';
+        const gid = mock?.replyGalleryId ?? (id && id !== '0' ? id : '25059');
         res.writeHead(200, { 'content-type': 'text/html' });
         res.end(`<html><body>Saved. <a href="https://twdb/see.${gid}.typewriter">View gallery</a></body></html>`);
       });
@@ -252,8 +267,9 @@ export async function startMockServer(): Promise<MockServer> {
 
   await new Promise<void>((resolve) => server.listen(0, '127.0.0.1', resolve));
   const { port } = server.address() as AddressInfo;
-  return {
+  mock = {
     url: `http://127.0.0.1:${port}`,
+    expireSession: false,
     userAgents,
     requestTimes,
     machineCreates,
@@ -265,4 +281,5 @@ export async function startMockServer(): Promise<MockServer> {
     linkDeletes,
     close: () => new Promise<void>((resolve) => server.close(() => resolve())),
   };
+  return mock;
 }
