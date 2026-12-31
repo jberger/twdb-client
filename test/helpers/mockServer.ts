@@ -104,7 +104,11 @@ export async function startMockServer(): Promise<MockServer> {
     // Brand list = the create form (cat_id <select>).
     if (req.method === 'GET' && url.pathname === '/typewriter_edit.php') {
       res.writeHead(200, { 'content-type': 'text/html' });
-      res.end(`<html><body><form method="post">${fixture('brand-options.html')}</form></body></html>`);
+      // Logged in, every TWDB page links the user's own galleries; logged out, it does not.
+      const myGalleries = authed
+        ? '<a href="https://typewriterdatabase.com/typewriters.php?hunter_search=7773">My Galleries</a>'
+        : '';
+      res.end(`<html><body>${myGalleries}<form method="post">${fixture('brand-options.html')}</form></body></html>`);
       return;
     }
 

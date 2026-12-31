@@ -170,3 +170,13 @@ export function parseMachineForm(dom: DomLike): MachineDetails | null {
     typeSampleUrl: image('typesample'),
   };
 }
+
+// The logged-in user's hunter id, from the "My Galleries" link (`typewriters.php?hunter_search=<id>`)
+// every TWDB page carries while logged in. Null on a logged-out page, which has no such link.
+export function parseHunterId(dom: DomLike): string | null {
+  for (const a of dom.find('a[href*="hunter_search="]')) {
+    const m = (a.attr.href ?? '').match(/[?&]hunter_search=(\d+)/);
+    if (m) return m[1];
+  }
+  return null;
+}
