@@ -87,7 +87,7 @@ export async function startMockServer(): Promise<MockServer> {
     if (mock?.expireSession && isWrite) {
       req.resume();
       res.writeHead(200, { 'content-type': 'text/html' });
-      res.end(fixture('raw/loggedout-page.html'));
+      res.end(fixture('loggedout-page.html'));
       return;
     }
 

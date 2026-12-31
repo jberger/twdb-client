@@ -13,7 +13,7 @@ import { parseCreateResult } from '../src/parse.js';
 import type { MachineInput } from '../src/types.js';
 import { startMockServer, type MockServer } from './helpers/mockServer.js';
 
-const loggedOutPage = readFileSync('fixtures/raw/loggedout-page.html', 'utf8');
+const loggedOutPage = readFileSync('fixtures/loggedout-page.html', 'utf8');
 const tinyJpeg = (): Promise<Buffer> =>
   sharp({ create: { width: 50, height: 40, channels: 3, background: '#777' } }).jpeg().toBuffer();
 
