@@ -93,17 +93,21 @@ export function parseLinks(dom: DomLike): WebLink[] {
   return links;
 }
 
-// New gallery id/url from the create response: prefer the resolved/redirected URL, else any
-// <id>.typewriter anchor. The `.typewriter` must end the path segment — `(?![\w-])` rejects the
-// site-chrome "Popular Models" link `popular.0.typewriter-models`, which otherwise false-matches as
-// gallery id "0" and silently turns a failed create into a fake success.
+// New gallery id/url from the create response: prefer the resolved/redirected URL, else the reply's
+// `see.<id>.typewriter` link. Only that bare form counts: TWDB pages also carry slug-form gallery
+// links, such as the "Most Recently Edited" block on the login page, and taking the first of those
+// once turned an expired session into a fake success with someone else's gallery.
+// The `.typewriter` must end the path segment: `(?![\w-])` rejects the site-chrome "Popular
+// Models" link `popular.0.typewriter-models`, which otherwise false-matches as gallery id "0"
+// and silently turns a failed create into a fake success.
 const GALLERY_URL_RE = /(\d+)\.typewriter(?![\w-])/;
+const SEE_LINK_RE = /(?:^|\/)see\.(\d+)\.typewriter(?![\w-])/;
 export function parseCreateResult(dom: DomLike, finalUrl = ''): MachineRef | null {
   const fromUrl = finalUrl.match(GALLERY_URL_RE);
   if (fromUrl) return { id: fromUrl[1], url: finalUrl };
   for (const a of dom.find('a')) {
     const href = a.attr.href ?? '';
-    const m = href.match(GALLERY_URL_RE);
+    const m = href.match(SEE_LINK_RE);
     if (m) return { id: m[1], url: href };
   }
   return null;

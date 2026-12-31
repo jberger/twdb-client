@@ -24,9 +24,10 @@ describe('parse', () => {
     expect(parseCreateResult(new DOM('<html></html>'), url)).toEqual({ id: '25059', url });
   });
 
-  it('falls back to a .typewriter anchor href', () => {
-    const dom = new DOM("<a href='https://x/foo.25748.typewriter'>see</a>");
+  it('falls back to the reply see.<id>.typewriter link, ignoring slug-form gallery links', () => {
+    const dom = new DOM("<a href='https://x/foo.29694.typewriter'>other</a><a href='https://x/see.25748.typewriter'>see</a>");
     expect(parseCreateResult(dom, 'https://x/edit')?.id).toBe('25748');
+    expect(parseCreateResult(new DOM("<a href='https://x/foo.29694.typewriter'>other</a>"))).toBeNull();
   });
 
   it('does NOT match the "Popular Models" nav link (.typewriter-models) — failed create → null', () => {
